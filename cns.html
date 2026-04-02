@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CNS Cipher Tester</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            text-align: center;
+        }
+        .box {
+            background: white;
+            padding: 20px;
+            margin: 20px auto;
+            width: 400px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+        input, button {
+            margin: 5px;
+            padding: 8px;
+            width: 80%;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Cryptography & Network Security</h1>
+
+<!-- Caesar Cipher -->
+<div class="box">
+    <h2>Caesar Cipher</h2>
+    <input type="text" id="caesarText" placeholder="Enter text"><br>
+    <input type="number" id="caesarKey" placeholder="Enter key"><br>
+    <button onclick="caesarEncrypt()">Encrypt</button>
+    <button onclick="caesarDecrypt()">Decrypt</button>
+    <p id="caesarResult"></p>
+</div>
+
+<!-- Rail Fence Cipher -->
+<div class="box">
+    <h2>Rail Fence Cipher</h2>
+    <input type="text" id="railText" placeholder="Enter text"><br>
+    <input type="number" id="rails" placeholder="Number of rails"><br>
+    <button onclick="railEncrypt()">Encrypt</button>
+    <button onclick="railDecrypt()">Decrypt</button>
+    <p id="railResult"></p>
+</div>
+
+<!-- MITM -->
+<div class="box">
+    <h2>MITM Simulation (Diffie-Hellman)</h2>
+
+    <input type="number" id="g" placeholder="Enter base (g)"><br>
+    <input type="number" id="p" placeholder="Enter prime (p)"><br>
+    <input type="number" id="xa" placeholder="Enter Xa (User A)"><br>
+    <input type="number" id="xb" placeholder="Enter Xb (User B)"><br>
+    <input type="number" id="xd" placeholder="Enter Xd (Attacker)"><br>
+
+    <button onclick="mitm()">Simulate MITM</button>
+
+    <p id="mitmResult"></p>
+</div>
+
+<script>
+// Caesar Encrypt
+function caesarEncrypt() {
+    let text = document.getElementById("caesarText").value;
+    let key = parseInt(document.getElementById("caesarKey").value);
+    let result = "";
+
+    for (let ch of text) {
+        if (ch >= 'A' && ch <= 'Z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 65 + key) % 26 + 65);
+        } else if (ch >= 'a' && ch <= 'z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 97 + key) % 26 + 97);
+        } else {
+            result += ch;
+        }
+    }
+
+    document.getElementById("caesarResult").innerText = "Encrypted: " + result;
+}
+
+// Caesar Decrypt
+function caesarDecrypt() {
+    let text = document.getElementById("caesarText").value;
+    let key = parseInt(document.getElementById("caesarKey").value);
+    let result = "";
+
+    for (let ch of text) {
+        if (ch >= 'A' && ch <= 'Z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 65 - key + 26) % 26 + 65);
+        } else if (ch >= 'a' && ch <= 'z') {
+            result += String.fromCharCode((ch.charCodeAt(0) - 97 - key + 26) % 26 + 97);
+        } else {
+            result += ch;
+        }
+    }
+
+    document.getElementById("caesarResult").innerText = "Decrypted: " + result;
+}
+
+// Rail Fence Encrypt
+function railEncrypt() {
+    let text = document.getElementById("railText").value;
+    let rails = parseInt(document.getElementById("rails").value);
+
+    let fence = Array.from({ length: rails }, () => Array(text.length).fill('\n'));
+
+    let row = 0, dir = 1;
+
+    for (let i = 0; i < text.length; i++) {
+        fence[row][i] = text[i];
+
+        if (row === 0) dir = 1;
+        else if (row === rails - 1) dir = -1;
+
+        row += dir;
+    }
+
+    let result = "";
+    for (let i = 0; i < rails; i++) {
+        for (let j = 0; j < text.length; j++) {
+            if (fence[i][j] !== '\n') result += fence[i][j];
+        }
+    }
+
+    document.getElementById("railResult").innerText = "Encrypted: " + result;
+}
+
+// Rail Fence Decrypt
+function railDecrypt() {
+    let text = document.getElementById("railText").value;
+    let rails = parseInt(document.getElementById("rails").value);
+
+    let fence = Array.from({ length: rails }, () => Array(text.length).fill('\n'));
+
+    let row = 0, dir = 1;
+
+    for (let i = 0; i < text.length; i++) {
+        fence[row][i] = '';
+
+        if (row === 0) dir = 1;
+        else if (row === rails - 1) dir = -1;
+
+        row += dir;
+    }
+
+    let index = 0;
+    for (let i = 0; i < rails; i++) {
+        for (let j = 0; j < text.length; j++) {
+            if (fence[i][j] === '' && index < text.length) {
+                fence[i][j] = text[index++];
+            }
+        }
+    }
+
+    let result = "";
+    row = 0; dir = 1;
+
+    for (let i = 0; i < text.length; i++) {
+        result += fence[row][i];
+
+        if (row === 0) dir = 1;
+        else if (row === rails - 1) dir = -1;
+
+        row += dir;
+    }
+
+    document.getElementById("railResult").innerText = "Decrypted: " + result;
+}
+
+// Modular exponentiation
+function modExp(base, exp, mod) {
+    let result = 1;
+    base = base % mod;
+    while (exp > 0) {
+        if (exp % 2 === 1)
+            result = (result * base) % mod;
+        exp = Math.floor(exp / 2);
+        base = (base * base) % mod;
+    }
+    return result;
+}
+
+// MITM (Correct version with Yd1, Yd2)
+function mitm() {
+    let g = parseInt(document.getElementById("g").value);
+    let p = parseInt(document.getElementById("p").value);
+    let xa = parseInt(document.getElementById("xa").value);
+    let xb = parseInt(document.getElementById("xb").value);
+    let xd = parseInt(document.getElementById("xd").value);
+
+    let Ya = modExp(g, xa, p);
+    let Yb = modExp(g, xb, p);
+
+    let Yd1 = modExp(g, xd, p);
+    let Yd2 = modExp(g, xd, p);
+
+    let K1 = modExp(Yd2, xa, p);
+    let K2 = modExp(Yd1, xb, p);
+
+    document.getElementById("mitmResult").innerHTML =
+        "<b>Ya:</b> " + Ya + "<br>" +
+        "<b>Yb:</b> " + Yb + "<br><br>" +
+        "<b>Yd1:</b> " + Yd1 + "<br>" +
+        "<b>Yd2:</b> " + Yd2 + "<br><br>" +
+        "<b>K1:</b> " + K1 + "<br>" +
+        "<b>K2:</b> " + K2;
+}
+</script>
+
+</body>
+</html>
